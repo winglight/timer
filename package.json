@@ -1,0 +1,11 @@
+{
+  "name": "timer",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.144.0"
+  }
+}

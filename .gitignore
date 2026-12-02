@@ -2,3 +2,5 @@
 .playwright-mcp/
 .assetsignore
 .webgl-results/
+/node_modules/
+/dist/
