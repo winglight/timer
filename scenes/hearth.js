@@ -1,5 +1,9 @@
 import * as THREE from '../vendor/three.module.js';
 import { computePhotoCover } from './weather.js';
+import { createHearthCatMotion, HEARTH_CAT_LAYOUTS } from './hearth-cat.js?v=20261202-scene-details-1';
+
+const HEARTH_PORTRAIT_URL = new URL('../assets/scenes/hearth-portrait-plate.jpg', import.meta.url).href;
+const HEARTH_CAT_URL = new URL('../assets/scenes/hearth-blue-cat.webp', import.meta.url).href;
 
 // Measured in the lively-fire photograph, from its top-left corner. Fuel and
 // surrounding room geometry retain their photographed source coordinates.
@@ -10,7 +14,19 @@ export const HEARTH_LAYOUT = {
   // Upper wood envelope, including the central upright charred piece. Flame
   // pixels among/below these smaller split logs only change brightness.
   fuelContour: [[0.391, 0.655], [0.497, 0.612], [0.515, 0.587],
-    [0.534, 0.591], [0.563, 0.628], [0.616, 0.666]]
+    [0.534, 0.591], [0.563, 0.628], [0.616, 0.666]],
+  window: [.048, .072, .186, .405],
+  shadows: [[.079, .911, .205, .992], [.842, .925, .985, .992], [.282, .824, .735, .864]]
+};
+
+export const HEARTH_PORTRAIT_LAYOUT = {
+  opening: [.367, .469, .637, .625],
+  fire: [.505, .601, .115, .250],
+  flameBounds: [.390, .480, .610, .620],
+  fuelContour: [[.394, .605], [.470, .586], [.500, .578],
+    [.534, .582], [.562, .594], [.614, .610]],
+  window: [.045, .362, .207, .507],
+  shadows: [[.076, .736, .320, .765], [.731, .731, .859, .760], [.365, .688, .679, .718]]
 };
 
 function scalarNoise(position, seed) {
@@ -51,6 +67,16 @@ export const HEARTH_FRAGMENT_SHADER = /* glsl */`
   uniform vec4 uFlameBounds;
   uniform vec2 uFuelContour[6];
   uniform vec2 uPhotoTexel;
+  uniform vec4 uWindow;
+  uniform vec4 uFloorShadows[3];
+  #ifdef HEARTH_CAT
+    uniform sampler2D uCat;
+    uniform vec4 uCatRect;
+    uniform vec4 uCatFrame;
+    uniform float uCatFacing;
+    uniform vec3 uCatShadow;
+    uniform vec4 uCatLeg;
+  #endif
   varying vec2 vScreenUv;
 
   float hash21(vec2 p) {
@@ -104,10 +130,10 @@ export const HEARTH_FRAGMENT_SHADER = /* glsl */`
     // Visible floor beside the chair/table feet. These bounds
     // select existing photograph shadows; they never define a shadow silhouette.
     // Keep a clear margin around legs, chair rails, rug, basket and fireplace.
-    float left = boxMask(p, vec4(0.079, 0.911, 0.205, 0.992), 0.010);
-    float right = boxMask(p, vec4(0.842, 0.925, 0.985, 0.992), 0.010);
+    float left = boxMask(p, uFloorShadows[0], 0.010);
+    float right = boxMask(p, uFloorShadows[1], 0.010);
     // The hearth's existing soft floor shadow is also visible in portrait crop.
-    float hearth = boxMask(p, vec4(0.282, 0.824, 0.735, 0.864), 0.007);
+    float hearth = boxMask(p, uFloorShadows[2], 0.007);
     return max(max(left, right), hearth);
   }
   float photographedSoftShadow(vec2 p) {
@@ -162,9 +188,9 @@ export const HEARTH_FRAGMENT_SHADER = /* glsl */`
 
     vec2 light = vec2(uFire.x + uFireLight.y, uFire.y - 0.018 + uFireLight.z);
     float wall = ellipse(p, light - vec2(0.0, 0.11), vec2(0.62, 0.48));
-    float floor = ellipse(p, vec2(light.x, 0.86), vec2(0.55, 0.25)) * smoothstep(0.71, 0.79, p.y);
+    float floor = ellipse(p, vec2(light.x, uOpening.w + .15), vec2(0.55, 0.25)) * smoothstep(uOpening.w, uOpening.w + .08, p.y);
     float stone = ellipse(p, light, vec2(0.28, 0.28));
-    float outdoors = boxMask(p, vec4(0.048, 0.072, 0.186, 0.405), 0.012);
+    float outdoors = boxMask(p, uWindow, 0.012);
     float reflected = (wall * 0.58 + floor * 0.96 + stone * 0.37) * (1.0 - opening) * (1.0 - outdoors);
     vec3 warmth = vec3(1.0, 0.70, 0.39);
     color *= vec3(1.0) + warmth * reflected * variation * 2.15;
@@ -183,67 +209,136 @@ export const HEARTH_FRAGMENT_SHADER = /* glsl */`
       color *= 1.0 - difference * shadowArea * floorShadowArea(p + offset);
     }
 
+    #ifdef HEARTH_CAT
+      vec2 size = uCatRect.zw;
+      vec2 local = (p - uCatRect.xy) / size + vec2(.5, 1.0);
+      vec2 onFloor = (p - uCatShadow.xy) / size;
+      float behindLeg = boxMask(p, uCatLeg, .0016);
+      if (abs(onFloor.x) < .8 && abs(onFloor.y) < .30) {
+        float shadow = ellipse(onFloor, vec2(0.0), vec2(.64, .165));
+        color *= 1.0 - shadow * uCatShadow.z * (1.0 - behindLeg);
+      }
+      if (all(greaterThanEqual(local, vec2(0.0))) && all(lessThanEqual(local, vec2(1.0)))) {
+        local.x = (.5 + (local.x - .5) * uCatFacing);
+        vec2 spriteUv = uCatFrame.xy + local * uCatFrame.zw;
+        vec4 cat = texture2D(uCat, vec2(spriteUv.x, 1.0 - spriteUv.y));
+        vec3 tint = vec3(.72, .83, 1.06);
+        tint *= 1.0 + warmth * (reflected * variation + .14 * stone);
+        float edgeLight = mix(.73, 1.0, smoothstep(.24, .95, cat.a));
+        color = mix(color, cat.rgb * tint * edgeLight, cat.a * (1.0 - behindLeg));
+      }
+    #endif
+
     gl_FragColor = vec4(color, 1.0);
     #include <colorspace_fragment>
   }
 `;
 
-/** Borrowed photoTexture is never disposed; production owns its loaded photo. */
-export async function createHearthScene({ width, height, photoUrl, photoTexture }) {
-  const ownsPhoto = !photoTexture;
-  const texture = photoTexture || await new THREE.TextureLoader().loadAsync(photoUrl);
-  const sourceWidth = texture.image?.naturalWidth || texture.image?.width;
-  const sourceHeight = texture.image?.naturalHeight || texture.image?.height;
-  if (!(sourceWidth > 0 && sourceHeight > 0)) {
-    if (ownsPhoto) texture.dispose();
-    throw new Error('Hearth photograph has no dimensions');
+/** Live artwork is owned by the scene; callers retain injected textures. */
+export async function createHearthScene({
+  width, height, photoUrl, photoTexture, portraitTexture, catTexture, random
+}) {
+  const loader = new THREE.TextureLoader();
+  const owned = [];
+  const load = async url => {
+    const texture = await loader.loadAsync(url);
+    owned.push(texture);
+    return texture;
+  };
+  const results = await Promise.allSettled([
+    photoTexture || load(photoUrl),
+    portraitTexture || (!photoTexture && load(HEARTH_PORTRAIT_URL)),
+    catTexture || (!photoTexture && load(HEARTH_CAT_URL))
+  ]);
+  const failure = results.find(result => result.status === 'rejected');
+  if (failure) {
+    owned.forEach(texture => texture.dispose());
+    throw failure.reason;
   }
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.magFilter = THREE.LinearFilter;
-  texture.generateMipmaps = true;
+  const [landscape, portrait, cat] = results.map(result => result.value);
+  const textureSize = texture => [texture.image?.naturalWidth || texture.image?.width,
+    texture.image?.naturalHeight || texture.image?.height];
+  for (const texture of [landscape, portrait, cat].filter(Boolean)) {
+    if (!textureSize(texture).every(size => size > 0 && Number.isFinite(size))) {
+      owned.forEach(ownedTexture => ownedTexture.dispose());
+      throw new Error('Hearth artwork has no dimensions');
+    }
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    texture.generateMipmaps = true;
+  }
   const scene = new THREE.Scene();
-  scene.name = 'Lively photographic wood fire with moving reflected light';
+  scene.name = 'Photographic wood fire with a sleeping blue cat';
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 10);
   camera.position.z = 2;
   const uniforms = {
-    uPhoto: { value: texture },
-    uCover: { value: new THREE.Vector4(...computePhotoCover(width, height, sourceWidth, sourceHeight)) },
-    uTime: { value: 0 },
-    uFireLight: { value: new THREE.Vector3(...firelightAt(0)) },
-    uOpening: { value: new THREE.Vector4(...HEARTH_LAYOUT.opening) },
-    uFire: { value: new THREE.Vector4(...HEARTH_LAYOUT.fire) },
-    uFlameBounds: { value: new THREE.Vector4(...HEARTH_LAYOUT.flameBounds) },
-    uFuelContour: { value: HEARTH_LAYOUT.fuelContour.map(point => new THREE.Vector2(...point)) },
-    uPhotoTexel: { value: new THREE.Vector2(1 / sourceWidth, 1 / sourceHeight) }
+    uPhoto: { value: landscape }, uCover: { value: new THREE.Vector4() },
+    uTime: { value: 0 }, uFireLight: { value: new THREE.Vector3(...firelightAt(0)) },
+    uOpening: { value: new THREE.Vector4() }, uFire: { value: new THREE.Vector4() },
+    uFlameBounds: { value: new THREE.Vector4() },
+    uFuelContour: { value: Array.from({ length: 6 }, () => new THREE.Vector2()) },
+    uPhotoTexel: { value: new THREE.Vector2() }, uWindow: { value: new THREE.Vector4() },
+    uFloorShadows: { value: Array.from({ length: 3 }, () => new THREE.Vector4()) }
   };
+  let catMotion;
+  if (cat) {
+    Object.assign(uniforms, {
+      uCat: { value: cat }, uCatRect: { value: new THREE.Vector4() },
+      uCatFrame: { value: new THREE.Vector4() }, uCatFacing: { value: 1 },
+      uCatShadow: { value: new THREE.Vector3() }, uCatLeg: { value: new THREE.Vector4() }
+    });
+    catMotion = createHearthCatMotion(uniforms, random);
+  }
   const geometry = new THREE.PlaneGeometry(2, 2);
   const material = new THREE.ShaderMaterial({
     name: 'hearth-photographic-flame-motion', uniforms,
+    defines: cat ? { HEARTH_CAT: 1 } : {},
     vertexShader: HEARTH_VERTEX_SHADER, fragmentShader: HEARTH_FRAGMENT_SHADER,
     depthTest: false, depthWrite: false, toneMapped: false
   });
   const interior = new THREE.Mesh(geometry, material);
   interior.frustumCulled = false;
   scene.add(interior);
+
   let disposed = false;
+  let catLayout, sourceWidth, sourceHeight;
+  function resize(nextWidth, nextHeight) {
+    if (disposed) return;
+    const compact = portrait && nextWidth / nextHeight <= 43 / 25;
+    const layout = compact ? HEARTH_PORTRAIT_LAYOUT : HEARTH_LAYOUT;
+    catLayout = HEARTH_CAT_LAYOUTS[compact ? 'portrait' : 'landscape'];
+    const texture = compact ? portrait : landscape;
+    [sourceWidth, sourceHeight] = textureSize(texture);
+    uniforms.uPhoto.value = texture;
+    const cover = computePhotoCover(nextWidth, nextHeight, sourceWidth, sourceHeight);
+    if (cat) cover[3] = (1 - cover[1]) * .30;
+    uniforms.uCover.value.set(...cover);
+    uniforms.uOpening.value.set(...layout.opening);
+    uniforms.uFire.value.set(...layout.fire);
+    uniforms.uFlameBounds.value.set(...layout.flameBounds);
+    layout.fuelContour.forEach((point, index) => uniforms.uFuelContour.value[index].set(...point));
+    uniforms.uPhotoTexel.value.set(1 / sourceWidth, 1 / sourceHeight);
+    uniforms.uWindow.value.set(...layout.window);
+    layout.shadows.forEach((bounds, index) => uniforms.uFloorShadows.value[index].set(...bounds));
+    catMotion?.update(uniforms.uTime.value, catLayout, sourceWidth, sourceHeight);
+  }
+  resize(width, height);
   return {
-    scene, camera,
+    scene, camera, resize,
     update(time) {
       if (disposed) return;
       const t = Number.isFinite(time) ? Math.max(0, time) : 0;
       uniforms.uTime.value = t;
       uniforms.uFireLight.value.set(...firelightAt(t));
-    },
-    resize(nextWidth, nextHeight) {
-      if (!disposed) uniforms.uCover.value.set(...computePhotoCover(nextWidth, nextHeight, sourceWidth, sourceHeight));
+      catMotion?.update(t, catLayout, sourceWidth, sourceHeight);
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       geometry.dispose();
       material.dispose();
-      if (ownsPhoto) texture.dispose();
+      owned.forEach(texture => texture.dispose());
       scene.clear();
     }
   };

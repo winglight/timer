@@ -4,7 +4,10 @@
 export const SIDEREAL_DAY_SECONDS = 86164.0905;
 export const EARTH_TIME_SCALE = 240;
 export const EARTH_VISUAL_DAY_SECONDS = SIDEREAL_DAY_SECONDS / EARTH_TIME_SCALE;
-export const SUNLIGHT_CYCLE_SECONDS = 210;
+export const SUNLIGHT_CYCLE_SECONDS = 70;
+export const EARTH_AXIS_TILT = 23.44 * Math.PI / 180;
+export const TERMINATOR_AXIS_OFFSET = 23 * Math.PI / 180;
+const SUNLIGHT_POSITION_ANGLE = EARTH_AXIS_TILT + TERMINATOR_AXIS_OFFSET;
 export const ORBITAL_EPOCH_MS = Date.UTC(2026, 0, 1);
 export const TAU = Math.PI * 2;
 export const MAX_CYCLONES = 6;
@@ -22,17 +25,17 @@ export function earthRotationAt(timestampMs) {
 }
 
 /**
- * A moving sun changes the terminator itself, not just the texture beneath it.
- * Keep its camera-facing component positive: 53–75% of the visible disk remains
- * on the day side while the direction and curvature of the boundary evolve.
+ * The terminator's projected chord is 23° from the projected pole-to-pole
+ * axis. Vary the Sun's depth only, which changes the visible crescent of
+ * shadow without rotating the chord. The sphere supplies the limb curvature.
  */
 export function sunlightDirectionAt(timestampMs) {
   if (!Number.isFinite(timestampMs)) throw new TypeError('Sunlight time must be finite');
   const phase = positiveModulo((timestampMs - ORBITAL_EPOCH_MS) / 1000, SUNLIGHT_CYCLE_SECONDS) /
     SUNLIGHT_CYCLE_SECONDS * TAU;
-  const z = .28 + .22 * Math.sin(phase);
+  const z = .19 + .15 * Math.sin(phase);
   const radial = Math.sqrt(1 - z * z);
-  return [Math.cos(phase) * radial, Math.sin(phase) * radial, z];
+  return [Math.cos(SUNLIGHT_POSITION_ANGLE) * radial, Math.sin(SUNLIGHT_POSITION_ANGLE) * radial, z];
 }
 
 /** Bounded wall-clock seconds keep monitor animation continuous on reselect. */

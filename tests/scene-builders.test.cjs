@@ -180,12 +180,56 @@ test('scene geometry has finite positions, valid indices and bounded instance at
 });
 
 
-test('star field uses independently seeded random positions, sizes and twinkle timing', async () => {
-  const { STARLIGHT_FRAGMENT_SHADER } = await import(moduleURL('scenes/landscape.js'));
-  assert.match(STARLIGHT_FRAGMENT_SHADER, /floor\(q \* vec2\(92\.0, 54\.0\)\)/);
-  assert.match(STARLIGHT_FRAGMENT_SHADER, /mix\(0\.00115, 0\.0032, sizeSeed\)/);
-  assert.match(STARLIGHT_FRAGMENT_SHADER, /mix\(0\.65, 2\.9/);
-  assert.match(STARLIGHT_FRAGMENT_SHADER, /pulsePhase/);
+test('photographed stars flash once per event, one or two at a time in the visible sky', async () => {
+  const THREE = await import(moduleURL('vendor/three.module.js'));
+  const { computePhotoCover } = await import(moduleURL('scenes/weather.js'));
+  const { createStarlightMotion } = await import(moduleURL('scenes/starlight.js'));
+  const samples = [.31, .72, .2, .59, .4, .5, .3, .71, .25, .6, .76, .11, .91, .35];
+  let cursor = 0;
+  const cover = computePhotoCover(390, 844, 2400, 1526);
+  const flashes = [new THREE.Vector3(), new THREE.Vector3()];
+  const aurora = new THREE.Vector4();
+  const motion = createStarlightMotion({
+    uCover: { value: new THREE.Vector4(...cover) }, uPhotoSize: { value: new THREE.Vector2(2400, 1526) },
+    uFlashes: { value: flashes }, uAurora: { value: aurora }
+  }, () => samples[cursor++ % samples.length]);
+  motion.resize();
+  const groups = [];
+  const auroras = [];
+  let current, litAurora = false;
+  for (let frame = 0; frame < 18000; frame++) {
+    const time = frame / 40;
+    motion.update(time);
+    const lit = flashes.filter(flash => flash.z > .001);
+    if (lit.length) {
+      if (!current) {
+        current = { time, positions: lit.map(({ x, y }) => [x, y]), peaks: [] };
+        groups.push(current);
+      }
+      assert.deepEqual(lit.map(({ x, y }) => [x, y]), current.positions);
+      current.peaks.push(lit[0].z);
+      for (const { x, y } of lit) {
+        assert.ok(x / 2400 > cover[2] && x / 2400 < cover[2] + cover[0]);
+        assert.ok(y > 0 && y < 1526 * .65);
+      }
+    } else current = null;
+    if (!litAurora && aurora.x > .001) auroras.push([time, aurora.y, aurora.z]);
+    litAurora = aurora.x > .001;
+  }
+  assert.ok(groups.some(group => group.positions.length === 1));
+  assert.ok(groups.some(group => group.positions.length === 2));
+  assert.ok(new Set(groups.map(group => group.positions.flat().join(','))).size > 5);
+  const intervals = groups.slice(1).map((group, i) => group.time - groups[i].time);
+  assert.ok(Math.min(...intervals) > 3.6 && Math.max(...intervals) - Math.min(...intervals) > 1);
+  for (const { peaks } of groups) {
+    assert.ok(peaks.length < 24 && Math.max(...peaks) > 1);
+    let falling = false;
+    peaks.slice(1).forEach((peak, index) => {
+      if (peak < peaks[index]) falling = true;
+      if (falling) assert.ok(peak <= peaks[index], 'a flash fades once without pulsing again');
+    });
+  }
+  assert.ok(auroras.length > 2 && new Set(auroras.map(([, x, seed]) => x + '/' + seed)).size > 1);
 });
 
 test('desert sand gusts have randomized event intervals, duration, size and velocity', async () => {
@@ -204,14 +248,6 @@ test('waterfall animation never displaces the source photograph and uses moving 
   assert.match(WATERFALL_FRAGMENT_SHADER, /poolRipple\(p/);
   assert.doesNotMatch(WATERFALL_FRAGMENT_SHADER, /photo\(p\s*\+/);
   assert.doesNotMatch(WATERFALL_FRAGMENT_SHADER, /p\.y\s*-\s*phase\s*\*\s*0\.13/);
-});
-
-test('star field has visible random stars at multiple pixel sizes and independent twinkle phases', async () => {
-  const { STARLIGHT_FRAGMENT_SHADER } = await import(moduleURL('scenes/landscape.js'));
-  assert.match(STARLIGHT_FRAGMENT_SHADER, /mix\(0\.00115, 0\.0032, sizeSeed\)/);
-  assert.match(STARLIGHT_FRAGMENT_SHADER, /pulseSpeed/);
-  assert.match(STARLIGHT_FRAGMENT_SHADER, /pulsePhase/);
-  assert.match(STARLIGHT_FRAGMENT_SHADER, /starTint \* starVisibility \* 1\.55/);
 });
 
 test('GLSL source does not shadow the built-in distance() function with a local variable', async () => {

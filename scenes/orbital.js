@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import { earthRotationAt, sunlightDirectionAt, displayTimeAt, cycloneStatesAt, orbitalLayout, orbitalWindowPlanes, orbitalScreenMaps, orbitalReadoutRects, interiorForAspect, ORBITAL_INTERIORS, MAX_CYCLONES } from './orbital-model.js?v=20261115-visible-motion-1';
+import { earthRotationAt, sunlightDirectionAt, displayTimeAt, cycloneStatesAt, orbitalLayout, orbitalWindowPlanes, orbitalScreenMaps, orbitalReadoutRects, interiorForAspect, ORBITAL_INTERIORS, MAX_CYCLONES, EARTH_AXIS_TILT } from './orbital-model.js?v=20261202-scene-details-1';
 
 const VERTEX_SHADER = /* glsl */`
   varying vec2 vUv;
@@ -193,7 +193,7 @@ export const ORBITAL_FRAGMENT_SHADER = /* glsl */`
     if (radius > 1.0) return color;
 
     vec3 n = vec3(q, sqrt(max(0.0, 1.0 - dot(q, q))));
-    float tilt = .4091; // 23.44 degrees: a readable, gently tilted Earth axis.
+    const float tilt = ${EARTH_AXIS_TILT};
     vec3 local = vec3(n.x * cos(tilt) + n.y * sin(tilt),
       -n.x * sin(tilt) + n.y * cos(tilt), n.z);
     float longitude = atan(local.x, local.z) - uRotation;

@@ -245,6 +245,7 @@ body.modal-open { overflow: hidden; }
 .scene-layer[data-scene-layer="mountain"]{background:linear-gradient(180deg,#9eb9ca,#d9e4e0 48%,#536b6c)}
 .scene-layer[data-scene-layer="cabin"]{background:linear-gradient(180deg,#718b8b,#526b5b 55%,#172f2b)}
 .scene-layer[data-scene-layer="hearth"]{background:#21130d}
+.scene-layer[data-scene-layer="hearth"] img{object-position:center 70%}
 .scene-layer[data-scene-layer="orbital"]{background:#e5e9ec}
 /* Keep a complete globe even in unusually tall or wide static fallbacks. */
 .scene-layer[data-scene-layer="orbital"] img{object-fit:contain}

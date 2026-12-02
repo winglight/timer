@@ -1,5 +1,6 @@
 import * as THREE from '../vendor/three.module.js';
 import { computePhotoCover } from './weather.js';
+import { createStarlightMotion } from './starlight.js?v=20261202-scene-details-1';
 
 const VERTEX_SHADER = /* glsl */`
   varying vec2 vScreenUv;
@@ -20,84 +21,73 @@ const PHOTO_UNIFORMS = /* glsl */`
 `;
 
 export const STARLIGHT_FRAGMENT_SHADER = PHOTO_UNIFORMS + /* glsl */`
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  uniform vec3 uFlashes[2];
+  uniform vec4 uAurora;
   float segmentDistance(vec2 p, vec2 a, vec2 b) {
     vec2 ab = b - a;
     return length(p - a - ab * clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0));
   }
   vec3 skyPhoto(vec2 p) {
     vec3 color = photo(p);
-    // The source exposure includes a stationary aircraft trail. Reconstruct
-    // this narrow strip from neighbouring sky before animating the star field.
-    float trail = 1.0 - smoothstep(0.0022, 0.0040,
-      segmentDistance(p, vec2(0.4400, 0.47395), vec2(0.5750, 0.51068)));
+    // Retouch the stationary aircraft trail in the original exposure.
+    vec2 film = p * vec2(2400.0, 1526.0);
+    float trail = 1.0 - smoothstep(2.4, 4.3,
+      segmentDistance(film, vec2(1060.0, 724.97), vec2(1378.0, 779.90)));
     if (trail > 0.0) {
-      vec2 normal = vec2(-0.0025, 0.0080);
+      vec2 normal = vec2(-1.4 / 2400.0, 8.3 / 1526.0);
       color = mix(color, (photo(p + normal) + photo(p - normal)) * 0.5, trail);
     }
     return color;
   }
+  vec3 auroraCurtain(vec2 p, float seed, float age, float height, float width) {
+    float x = p.x / width;
+    float curl = 0.050 * sin(x * 5.8 + seed + age * 0.27) +
+      0.018 * sin(x * 12.0 - seed * 1.7 - age * 0.17);
+    float lowerEdge = height + 0.12 * x * x + 0.089 * x + curl;
+    float elevation = lowerEdge - p.y;
+    float extent = 1.0 - smoothstep(0.65, 1.18, abs(x));
+    // Short, near-vertical rays move at different speeds along the folded edge.
+    float rays = 0.56 + 0.16 * sin(x * 43.0 + curl * 160.0 + age * 0.95) +
+      0.13 * sin(x * 104.0 - age * 0.42 + seed) + 0.10 * sin(x * 214.0 + age * 0.8);
+    float heightRipple = 0.90 + 0.17 * sin(x * 23.0 + seed + age * 0.32);
+    float base = smoothstep(-0.014, 0.015, elevation);
+    float green = base * exp(-max(elevation, 0.0) * 24.0 / heightRipple);
+    float violet = exp(-pow((elevation - 0.076 * heightRipple) / 0.044, 2.0)) * base;
+    return extent * rays * (vec3(0.030, 0.32, 0.155) * green +
+      vec3(0.14, 0.038, 0.19) * violet * 0.30);
+  }
   void main() {
     vec2 uv = vScreenUv * uCover.xy + uCover.zw;
     vec2 p = vec2(uv.x, 1.0 - uv.y);
-    // The photographic mountain silhouette and the sunset horizon never move.
-    float sky = 1.0 - smoothstep(0.70, 0.805, p.y);
-    if (sky < 0.001) discard;
-    // A bounded, slow arc keeps the photographed atmospheric glow and stars
-    // within their original sky. Unbounded rotation eventually folds the
-    // horizon into the upper sky during a long focus session.
-    float angle = 0.024 * sin(uTime * 0.055) + 0.010 * sin(uTime * 0.019);
-    float aspect = uPhotoSize.x / uPhotoSize.y;
-    vec2 center = vec2(0.43, 0.29);
-    vec2 q = (p - center) * vec2(aspect, 1.0);
-    q = mat2(cos(angle), -sin(angle), sin(angle), cos(angle)) * q;
-    q = q / vec2(aspect, 1.0) + center;
-    // Ease the small displacement to zero at the source edges and horizon.
-    // There are no mirrored star fields or duplicate static stars underneath.
-    float edge = smoothstep(0.0, 0.06, p.x) * (1.0 - smoothstep(0.94, 1.0, p.x)) *
-      smoothstep(0.0, 0.055, p.y);
-    q = mix(p, q, sky * edge);
-    vec3 color = skyPhoto(q);
-
-    // Each sky cell independently decides whether to host a star. Position,
-    // radius, hue, pulse speed and phase are seeded per cell, so the field is
-    // irregular and never flashes in sync.
-    vec2 grid = floor(q * vec2(92.0, 54.0));
-    float stars = 0.0;
-    vec3 starTint = vec3(0.0);
-    for (int y = -1; y <= 1; y++) {
-      for (int x = -1; x <= 1; x++) {
-        vec2 cell = grid + vec2(float(x), float(y));
-        float seed = hash(cell + 17.31);
-        if (seed < 0.16) {
-          vec2 jitter = vec2(hash(cell + 3.7), hash(cell + 8.9));
-          vec2 starPosition = (cell + 0.16 + 0.68 * jitter) / vec2(92.0, 54.0);
-          float sizeSeed = hash(cell + 29.4);
-          float radius = mix(0.00115, 0.0032, sizeSeed);
-          float distanceToStar = length((q - starPosition) * vec2(1.0, 0.82));
-          float core = exp(-distanceToStar * distanceToStar / (radius * radius * 1.7));
-          float pulseSpeed = mix(0.65, 2.9, hash(cell + 43.2));
-          float pulsePhase = hash(cell + 61.8) * 6.2831853;
-          float pulse = 0.20 + 0.80 * (0.5 + 0.5 * sin(uTime * pulseSpeed + pulsePhase));
-          float brightness = mix(0.32, 1.0, hash(cell + 79.1)) * pulse;
-          float present = 1.0;
-          stars += core * brightness * present;
-          starTint += core * brightness * mix(vec3(0.72, 0.82, 1.0),
-            vec3(1.0, 0.91, 0.76), hash(cell + 97.6)) * present;
-        }
+    vec3 color = skyPhoto(p);
+    vec2 pixel = max(fwidth(p) * uPhotoSize, vec2(1.0));
+    for (int i = 0; i < 2; i++) {
+      vec3 flash = uFlashes[i];
+      if (flash.z > 0.0) {
+        vec2 d = (p * uPhotoSize - flash.xy) / pixel;
+        // Amplify the photographed point spread at this star's existing core.
+        float focus = exp(-dot(d, d) * 0.33);
+        color += color * focus * flash.z;
       }
     }
-    float starVisibility = sky * (1.0 - smoothstep(0.69, 0.78, p.y));
-    color += starTint * starVisibility * 1.55;
-
-    // One brief meteor at a time; the entire sky keeps its photographic detail.
+    if (uAurora.x > 0.0 && p.y < 0.72) {
+      vec2 sky = p - vec2(uAurora.y, 0.0);
+      float seed = uAurora.z, age = uAurora.w;
+      float height = 0.44 + 0.055 * sin(seed);
+      float width = 0.36 + 0.075 * sin(seed * 1.4);
+      vec3 curtains = auroraCurtain(sky, seed, age, height, width);
+      curtains += 0.44 * auroraCurtain(sky + vec2(0.069, 0.0), seed + 2.1,
+        age * 0.82, height - 0.079, width * 0.88);
+      color += curtains * uAurora.x * (1.0 - smoothstep(0.62, 0.72, p.y));
+    }
+    // Preserve the occasional meteor already present in the scene.
     float phase = mod(uTime + 5.0, 29.0);
     if (phase < 1.25) {
+      float aspect = uPhotoSize.x / uPhotoSize.y;
       float progress = phase / 1.25;
       vec2 start = vec2(0.32, 0.25);
       vec2 travel = vec2(0.25, 0.14);
-      vec2 head = start + travel * progress;
-      vec2 d = (p - head) * vec2(aspect, 1.0);
+      vec2 d = (p - (start + travel * progress)) * vec2(aspect, 1.0);
       vec2 axis = normalize(travel * vec2(aspect, 1.0));
       float along = dot(d, axis);
       float across = abs(dot(d, vec2(-axis.y, axis.x)));
@@ -106,8 +96,6 @@ export const STARLIGHT_FRAGMENT_SHADER = PHOTO_UNIFORMS + /* glsl */`
       float fade = smoothstep(0.0, 0.16, progress) * (1.0 - smoothstep(0.70, 1.0, progress));
       color += vec3(0.50, 0.58, 0.69) * streak * fade;
     }
-    // The UV displacement already fades to the original horizon. Opaque
-    // replacement preserves one star image instead of crossfading two.
     gl_FragColor = vec4(color, 1.0);
     #include <colorspace_fragment>
   }
@@ -234,6 +222,13 @@ export async function createLandscapeScene({ id, width, height, photoUrl, photoT
     uPhotoSize: { value: new THREE.Vector2(sourceWidth, sourceHeight) },
     uCover: { value: new THREE.Vector4(...computePhotoCover(width, height, sourceWidth, sourceHeight)) }
   };
+  let starlight;
+  if (id === 'starlight') {
+    uniforms.uFlashes = { value: [new THREE.Vector3(), new THREE.Vector3()] };
+    uniforms.uAurora = { value: new THREE.Vector4() };
+    starlight = createStarlightMotion(uniforms);
+    starlight.resize();
+  }
   const material = new THREE.ShaderMaterial({
     name: id === 'starlight' ? 'photographic-starfield' : 'canyon-clouds-and-ground-wind',
     uniforms, vertexShader: VERTEX_SHADER,
@@ -250,9 +245,15 @@ export async function createLandscapeScene({ id, width, height, photoUrl, photoT
   let disposed = false;
   return {
     scene, camera,
-    update(time) { if (!disposed) uniforms.uTime.value = time; },
+    update(time) {
+      if (disposed) return;
+      uniforms.uTime.value = time;
+      starlight?.update(time);
+    },
     resize(nextWidth, nextHeight) {
-      if (!disposed) uniforms.uCover.value.set(...computePhotoCover(nextWidth, nextHeight, sourceWidth, sourceHeight));
+      if (disposed) return;
+      uniforms.uCover.value.set(...computePhotoCover(nextWidth, nextHeight, sourceWidth, sourceHeight));
+      starlight?.resize();
     },
     dispose() {
       if (disposed) return;

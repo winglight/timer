@@ -9,8 +9,12 @@ spaces; they are not documentary photographs of a cabin or an actual ISS module.
 - `hearth-lively.jpg`: final 1672 × 941 generated photograph, with several
   thinner split logs, red embers and a substantially taller natural fire. The
   PNG was converted to quality-94 JPEG without changing its framing.
-- `hearth-still.jpg`: completed static scene for reduced motion or unavailable
-  WebGL; `hearth-thumb.jpg` is its 240 × 150 menu thumbnail.
+- `hearth-portrait-plate.jpg`: 941 × 1672 portrait composition with room for
+  the chair, fireplace, table and the cat's full route.
+- `hearth-blue-cat.webp`: transparent nine-pose blue-cat atlas, packed from
+  the generated sheet into 216px cells.
+- `hearth-still.jpg` and `hearth-still-portrait.jpg`: static renders with the
+  cat asleep on the chair. `hearth-thumb.jpg` is the landscape menu thumbnail.
 - `hearth-natural.jpg` and `hearth.jpg`: earlier generation references. The
   live renderer no longer uses those earlier small-fire/unlit plates.
 
@@ -35,6 +39,23 @@ generation tool received this prompt:
 
 > Use case: precise-object-edit. Edit target: the supplied photorealistic wooden cabin fireplace photograph. CHANGE THE WOOD AND FIRE INSIDE THE FIREPLACE ONLY, keep the entire room, walls, stone surround, chair, table, rug, baskets, camera framing and composition exactly in place. The two massive logs and very small flames are wrong. Replace them with FOUR OR FIVE SMALLER slender split pieces of firewood in a low, loose natural arrangement on the ash. Each piece is much thinner than the current logs, roughly one third of their diameter, with irregular bark, charred ends and realistic end grain. The whole low wood pile should occupy about 55% of the firebox width, and only the bottom 12–15% of the firebox height; avoid a huge log diagonally blocking the fire. Make a HEALTHY, MEDIUM domestic hearth fire burning among these smaller pieces: many natural translucent orange-yellow flame tongues, a few pale hot cores, separated by dark gaps, curling in several directions, detailed irregular slender edges. Flames should be about TWICE the current height and more substantial than the current tiny fire, filling the central lower HALF TO TWO THIRDS of the opening while still leaving a clear dark gap to the top of the firebox. Relative to the complete landscape image, flame tips can reach approximately y=44–47% and their base approximately y=66%; source fireplace opening starts around y=35% and ends y=71%. Do not fill the entire fireplace with a solid wall of flame. The fire should look like a normal lively wood fire photographed with a fast shutter, not a giant bonfire or blast. Natural red embers visible between slender logs and warm light on the adjacent stone, wood floor and furniture. Photographic texture, believable real flame shape and fine detail, natural exposure, no cartoon, no synthetic crack grid, no uniformly glowing logs, no duplicated patterns. Preserve fixed room geometry and all objects outside the firebox. 16:9 landscape at the same framing as the input, maximum available detail.
 
+### Blue cat and portrait composition
+
+The built-in OpenAI image-generation tool produced the two assets on
+2026-12-02 using `hearth-lively.jpg` as a reference. The renderer uses
+photo-space positions for the chair seat, floor, tabletop and foreground
+table leg. The initial chair nap lasts 55–86 seconds. Later chair naps last
+82–136 seconds and tabletop naps last 19–33 seconds.
+
+<details>
+<summary>Image-generation prompts</summary>
+
+> Use case: photorealistic-natural. Create one 3-column by 3-row animation sprite atlas of a single recognizable adult Russian Blue cat, a natural slate-blue-gray shorthaired cat. The supplied cabin photo is a lighting and camera-angle reference only. Real cutout animal photography, warm soft amber highlights from a fireplace and cool slate gray fur, camera slightly elevated at seated eye height looking a little down from the side, view of the full animal. All poses face RIGHT in a side or three-quarter-side view. Genuinely transparent RGBA background throughout, no floor, no shadows outside the cat, no text, no grid lines, no scenery. One cat centered in each of the nine equal cells, generously separated with at least 8% empty alpha padding within each cell. Never cross cell boundaries. Row 1 from left to right: the cat curled up deeply asleep with head tucked down and eyes shut; the same cat beginning to rise in a low crouch with hind legs bent and forelegs grounded; the same cat standing alert on all fours. Row 2 left to right: three distinct consecutive keyframes of the same cat walking right, alternating opposite paws in contact, intermediate legs under body, then opposite paws contacting; held gently lowered tail with natural curve; no running. Row 3 left to right: one leap stretched diagonally UP toward the right with front paws reaching up; one leap diagonally DOWN to the right with front paws reaching downward; one low landing with forelegs bent and face looking right. The nine sprites must keep the same anatomy, coat, light and viewing angle. Square sheet.
+
+> Use case: precise-object-edit. Create a new portrait 9:16 reframe of the supplied photorealistic wooden cabin fireplace photograph. Retain the warm firelight and dark snowy window, rough masonry fireplace with visibly lively natural orange fire, amber timber walls, and furniture from the reference. Recompose the room and use a wider camera so that the wooden upholstered armchair, fireplace, and LOW empty wooden side table sit side-by-side and each of these THREE objects is clearly visible in a portrait phone crop. The whole chair seat should be centered around x=22%, y=73%, the glowing natural fire around x=50%, y=65%, and the EMPTY side table top around x=78%, y=65%. Keep the geometry natural and do not let the armchair or table occupy the fireplace opening. Use a narrower, low side table with a smooth clear surface, remove the books, flowers and wicker basket so the open tabletop and floor underneath are entirely clear. All three important objects should be within x=11% to 89%. Match the supplied interior closely, in particular the rectangular large firebox, log pile, the flame tongues, warm light, floorboard perspective and rug. Leave a continuous band of walkable wood floor from x=20% to x=80% at around y=83%; all furniture including feet visible. Room architecture in the upper half, floor in the bottom quarter. Photograph, portrait 9:16, no cats, no people, no text or labels. Must look like a candid high-end photograph of the same cabin seen from a little farther back.
+
+</details>
+
 ## Orbital observatory
 
 - `orbital-interior.jpg`: generated bright-white landscape cabin, 1672 × 941,
@@ -56,9 +77,10 @@ projective coordinates remain attached to the source image through cropping.
 
 Earth, atmosphere, stars and simulated cyclones remain live shader effects.
 Earth rotation is now deliberately accelerated to 240 times the mean sidereal
-rate: one turn in approximately 359 seconds. A separate 210-second sunlight
-cycle visibly moves the day/night boundary while keeping part of Earth lit.
-Both phases use the wall clock and remain continuous across scene switches.
+rate: one turn in approximately 359 seconds. The projected day/night boundary
+sits at 23° to the projected earth axis. A 70-second cycle changes how much of
+the sphere is lit as the Sun moves toward and away from the viewing plane. Both
+phases use the wall clock and stay continuous across scene switches.
 The surface, cloud and city-light images use historical NASA composites;
 their sources and processing are in [earth-attribution.md](earth-attribution.md).
 Cyclones are fictional evolving effects, not current weather observations.

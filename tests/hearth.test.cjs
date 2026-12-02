@@ -72,3 +72,42 @@ test('hearth releases generated resources exactly once and retains borrowed phot
   assert.equal(handle.scene.children.length, 0);
   texture.dispose();
 });
+
+test('the blue cat naps, walks under the table, jumps up, then returns to the chair after resizing', async () => {
+  const THREE = await import(source('vendor/three.module.js'));
+  const { createHearthScene } = await import(source('scenes/hearth.js'));
+  const { HEARTH_CAT_LAYOUTS, createCatJourney } = await import(source('scenes/hearth-cat.js'));
+  const photoTexture = new THREE.Texture({ width: 1672, height: 941 });
+  const portraitTexture = new THREE.Texture({ width: 941, height: 1672 });
+  const catTexture = new THREE.Texture({ width: 648, height: 648 });
+  const handle = await createHearthScene({ width: 1280, height: 720, photoTexture, portraitTexture, catTexture, random: () => 0 });
+  const uniforms = handle.scene.children[0].material.uniforms;
+  const phases = createCatJourney(55, 19);
+  let start = 0;
+  for (const phase of phases) {
+    handle.update(start + phase.duration / 2);
+    for (const [profile, texture, width, height] of [
+      ['landscape', photoTexture, 1280, 720], ['portrait', portraitTexture, 390, 844]
+    ]) {
+      handle.resize(width, height);
+      assert.equal(uniforms.uPhoto.value, texture);
+      assert.equal(uniforms.uCat.value, catTexture);
+      const layout = HEARTH_CAT_LAYOUTS[profile];
+      const [left, top] = layout[phase.from], [right, bottom] = layout[phase.to];
+      const cat = uniforms.uCatRect.value;
+      assert.ok(Math.abs(cat.x - (left + right) / 2) < 1e-12);
+      if (phase.arc) assert.ok(cat.y < (top + bottom) / 2);
+      if (phase.under) assert.deepEqual(uniforms.uCatLeg.value.toArray(), layout.tableLeg);
+      if (!phase.under) assert.equal(uniforms.uCatLeg.value.lengthSq(), 0);
+      if (phase.poses[0] === 'sleep') assert.ok(Math.abs(cat.y - top) < 1e-12);
+      const cover = uniforms.uCover.value;
+      assert.ok(cat.x - cat.z / 2 >= cover.z && cat.x + cat.z / 2 <= cover.z + cover.x);
+      assert.ok(cat.y - cat.w >= 1 - cover.y - cover.w && cat.y <= 1 - cover.w);
+    }
+    start += phase.duration;
+  }
+  handle.update(start + 1);
+  assert.deepEqual(uniforms.uCatRect.value.toArray().slice(0, 2), HEARTH_CAT_LAYOUTS.portrait.chair);
+  handle.dispose();
+  for (const texture of [photoTexture, portraitTexture, catTexture]) texture.dispose();
+});

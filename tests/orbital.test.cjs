@@ -21,15 +21,20 @@ test('Earth visibly turns about one degree per second with a continuous accelera
   assert.throws(() => earthRotationAt(NaN), /finite/);
 });
 
-test('sunlight moves the terminator independently while keeping a substantial day side visible', async () => {
-  const { sunlightDirectionAt, SUNLIGHT_CYCLE_SECONDS, ORBITAL_EPOCH_MS } = await import(moduleURL('scenes/orbital-model.js'));
+test('the terminator stays 23 degrees from the projected poles as day coverage changes', async () => {
+  const { sunlightDirectionAt, EARTH_AXIS_TILT, SUNLIGHT_CYCLE_SECONDS, ORBITAL_EPOCH_MS } = await import(moduleURL('scenes/orbital-model.js'));
+  const earthAxis = [-Math.sin(EARTH_AXIS_TILT), Math.cos(EARTH_AXIS_TILT)];
+  const depths = [];
   for (let second = -210; second <= 420; second += 3) {
-    const direction = sunlightDirectionAt(ORBITAL_EPOCH_MS + second * 1000);
-    assert.ok(Math.abs(Math.hypot(...direction) - 1) < 1e-12);
-    assert.ok(direction[2] >= .06 - 1e-12 && direction[2] <= .5 + 1e-12, 'never leave a nearly black or fully sunlit disk');
-    const later = sunlightDirectionAt(ORBITAL_EPOCH_MS + (second + 10) * 1000);
-    assert.ok(Math.hypot(...direction.map((value, i) => value - later[i])) > .22, 'the actual lighting boundary changes over ten seconds');
+    const [x, y, z] = sunlightDirectionAt(ORBITAL_EPOCH_MS + second * 1000);
+    const projectedNormal = Math.hypot(x, y);
+    const cosine = (-y * earthAxis[0] + x * earthAxis[1]) / projectedNormal;
+    assert.ok(Math.abs(Math.acos(cosine) * 180 / Math.PI - 23) < 1e-10);
+    assert.ok(Math.abs(Math.hypot(x, y, z) - 1) < 1e-12);
+    assert.ok(z > 0 && z < .36, 'both day and night remain substantial');
+    depths.push(z);
   }
+  assert.ok(Math.max(...depths) - Math.min(...depths) > .25);
   assert.deepEqual(sunlightDirectionAt(ORBITAL_EPOCH_MS + SUNLIGHT_CYCLE_SECONDS * 1000), sunlightDirectionAt(ORBITAL_EPOCH_MS));
   assert.throws(() => sunlightDirectionAt(Infinity), /finite/);
 });
