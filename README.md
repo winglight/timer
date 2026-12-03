@@ -67,14 +67,15 @@ Ocean at dusk follows the lake's photographic reflection approach. Irregular, mo
 
 Mountain clouds use a 2400-pixel source photograph with continuous local drift and heave. The original cloud ridges supply the detail; the grey volumetric noise layer has been removed. Cloud colour and this scene's shading are lifted while mountains and sky stay fixed. Cherry blossoms bend the photographed foreground branch and blooms around their attachment point, rather than leaving them still behind falling petal particles. Forest wildlife moves along the ground and a tree trunk, with light mist as a secondary effect.
 
-The waterfall transports the photographed water within masks, preserving rocks and foliage, with a responsive pool surface. The star field itself turns slowly and its real highlights twinkle; the mountain silhouette is fixed. Canyon clouds drift over stable rock formations, with low sand streamers and restrained distant heat shimmer. These are photographic 2.5D effects and water geometry, not a full fluid or atmospheric simulation.
+The waterfall transports the photographed water within masks, preserving rocks and foliage, with a responsive pool surface. Starry Night uses a 4096-pixel-wide photograph with sharper star cores, occasional flashes on one or two real stars, and intermittent auroras. Canyon clouds drift over stable rock formations, with low sand streamers and restrained distant heat shimmer. These scenes use layered photography and water geometry.
 
 All eleven scenes share one WebGL renderer and one animation loop targeting 30 fps. The obsolete Canvas overlays have been removed. Water uses a higher drawing-buffer budget for reflections, and photographic detail has its own allocation limit:
 
 | Scenes | Maximum pixel density | Drawing surface budget |
 | --- | ---: | ---: |
 | Ocean and sunset lake | 2 | 8 megapixels |
-| Clouds, forest, blossoms, waterfall, stars, desert and orbital Earth | 2 | 4 megapixels |
+| Starry Night | 3 | 8.4 megapixels |
+| Clouds, forest, blossoms, waterfall, desert and orbital Earth | 2 | 4 megapixels |
 | Cabin fireplace (volume flame) | 1.5 | 2 megapixels |
 | Cabin rain | 1.25 | 1.2 megapixels |
 

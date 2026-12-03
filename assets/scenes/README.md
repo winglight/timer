@@ -18,7 +18,8 @@ align their masks without cross-origin texture dependencies.
   Source: https://images.unsplash.com/photo-1620989205499-9f5efe55e5ad?fm=jpg&fit=max&w=2400&q=90
 - `waterfall.jpg`: the existing waterfall photograph, Unsplash photo `1432405972618-c60b0225b8f9`.
   Source: https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?fm=jpg&fit=max&w=2400&q=90
-- `starlight.jpg`: the existing star-field photograph, Unsplash photo `1419242902214-272b3f66ee7a`.
+- `starlight-hd.webp` and `starlight.jpg` are the current 4096-pixel and earlier 2400-pixel renditions of Unsplash photo `1419242902214-272b3f66ee7a`.
+  HD source: https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?fm=webp&fit=max&w=4096&q=88
   Source: https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?fm=jpg&fit=max&w=2400&q=90
 - `desert.jpg`: the existing canyon photograph, Unsplash photo `1509316785289-025f5b846b35`.
   Source: https://images.unsplash.com/photo-1509316785289-025f5b846b35?fm=jpg&fit=max&w=2400&q=90

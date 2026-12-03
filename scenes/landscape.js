@@ -27,15 +27,27 @@ export const STARLIGHT_FRAGMENT_SHADER = PHOTO_UNIFORMS + /* glsl */`
     vec2 ab = b - a;
     return length(p - a - ab * clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0));
   }
-  vec3 skyPhoto(vec2 p) {
-    vec3 color = photo(p);
+  vec3 skyPhoto(vec2 p, float photoFootprint) {
+    vec2 uv = vec2(p.x, 1.0 - p.y);
+    float sky = 1.0 - smoothstep(0.69, 0.78, p.y);
+    float lod = max(0.0, log2(photoFootprint));
+    vec3 color = textureLod(uPhoto, uv, max(0.0, lod - 0.55 * sky)).rgb;
     // Retouch the stationary aircraft trail in the original exposure.
     vec2 film = p * vec2(2400.0, 1526.0);
     float trail = 1.0 - smoothstep(2.4, 4.3,
       segmentDistance(film, vec2(1060.0, 724.97), vec2(1378.0, 779.90)));
     if (trail > 0.0) {
-      vec2 normal = vec2(-1.4 / 2400.0, 8.3 / 1526.0);
-      color = mix(color, (photo(p + normal) + photo(p - normal)) * 0.5, trail);
+      vec2 normal = vec2(-1.4 / 2400.0, -8.3 / 1526.0);
+      vec3 repaired = (textureLod(uPhoto, uv + normal, lod).rgb +
+        textureLod(uPhoto, uv - normal, lod).rgb) * 0.5;
+      return mix(color, repaired, trail);
+    }
+    if (sky > 0.0) {
+      // Lift existing star cores above the local sky glow without dark halos.
+      vec3 localSky = textureLod(uPhoto, uv, lod + 1.45).rgb;
+      vec3 detail = max(color - localSky, vec3(0.0));
+      float core = smoothstep(0.020, 0.16, landscapeLuminance(detail));
+      color += detail * (0.70 * core * sky);
     }
     return color;
   }
@@ -59,14 +71,14 @@ export const STARLIGHT_FRAGMENT_SHADER = PHOTO_UNIFORMS + /* glsl */`
   void main() {
     vec2 uv = vScreenUv * uCover.xy + uCover.zw;
     vec2 p = vec2(uv.x, 1.0 - uv.y);
-    vec3 color = skyPhoto(p);
     vec2 pixel = max(fwidth(p) * uPhotoSize, vec2(1.0));
+    vec3 color = skyPhoto(p, max(pixel.x, pixel.y));
     for (int i = 0; i < 2; i++) {
       vec3 flash = uFlashes[i];
       if (flash.z > 0.0) {
         vec2 d = (p * uPhotoSize - flash.xy) / pixel;
         // Amplify the photographed point spread at this star's existing core.
-        float focus = exp(-dot(d, d) * 0.33);
+        float focus = exp(-dot(d, d) * 0.55);
         color += color * focus * flash.z;
       }
     }

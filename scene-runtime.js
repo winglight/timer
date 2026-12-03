@@ -11,7 +11,7 @@ const SCENE_QUALITY = {
   forest: { density: 2, pixels: 4000000 },
   blossom: { density: 2, pixels: 4000000 },
   waterfall: { density: 2, pixels: 4000000 },
-  starlight: { density: 2, pixels: 4000000 },
+  starlight: { density: 3, pixels: 8400000 },
   desert: { density: 2, pixels: 4000000 },
   // Keep the photographic flame pass bounded on high-density mobile screens.
   hearth: { density: 1.5, pixels: 2000000 },
@@ -85,7 +85,7 @@ async function createScene(options) {
     return createWaterfallScene(options);
   }
   if (options.id === 'starlight' || options.id === 'desert') {
-    const { createLandscapeScene } = await import('./scenes/landscape.js?v=20261202-scene-details-1');
+    const { createLandscapeScene } = await import('./scenes/landscape.js?v=20261202-starlight-hd-1');
     return createLandscapeScene(options);
   }
   const { createWeatherScene } = await import('./scenes/weather.js?v=20261114-3');
