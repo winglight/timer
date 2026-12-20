@@ -49,7 +49,7 @@ https://timer.broyustudio.com/
 - scenes/orbital.js — 写实空间站舷窗、动态仪表、地球、大气边缘、星空和模拟海洋气旋
 - scenes/orbital-model.js — 系统时间驱动的加速自转、太阳光照变化、可复现的海洋气旋与响应式球体构图
 - vendor/ — 本地托管的 three.js 0.187.0 与 MIT 许可证
-- assets/scenes/ — 同源场景照片及来源说明
+- assets/scenes/ — 场景照片、贴图及来源说明
 - share.js — 练习快照生成与分享
 - styles.css — 视觉样式、环境场景和响应式布局
 
@@ -58,6 +58,14 @@ https://timer.broyustudio.com/
 运行现有测试：
 
     node --test tests/*.test.cjs
+
+## 生产环境媒体 CDN
+
+为媒体资源准备一个公开 R2 存储桶，并直接绑定[自定义域名](https://developers.cloudflare.com/r2/buckets/public-buckets/#custom-domains)。在桶的 [CORS 配置](https://developers.cloudflare.com/r2/buckets/cors/#use-cors-with-a-custom-domain)中允许 `https://timer.broyustudio.com` 和使用 CDN 的预览站点发起 `GET` 和 `HEAD` 请求。保持 Cloudflare 缓存开启，浏览器缓存 TTL 使用源站响应头。
+
+将 `MEDIA_CDN_ORIGIN` 设为 CDN 的 HTTPS 地址，将 `MEDIA_R2_BUCKET` 设为桶名，用已有桶和 Worker 权限的 Wrangler 登录后运行 `npm run deploy`。部署流程先发布场景资源和七段原始录音，验证带内容指纹的 CDN 地址及 `Cache-Control: public, max-age=31536000, immutable`，再部署站点。保留旧版本对象，供较早的站点版本和已打开的页面使用。`npm run build` 用于本地构建，使用本地场景图和 Wikimedia 原始录音地址。
+
+Timer 的生产环境使用 `MEDIA_CDN_ORIGIN=https://timer-media.broyustudio.com` 和 `MEDIA_R2_BUCKET=timer-media`。部署使用 `../shared-platform` 及其受保护的 `.secrets/timer-production.json` 来保留 BroYu 账号集成，可分别用 `TIMER_SHARED_PLATFORM_DIR` 和 `TIMER_HUB_SECRETS_FILE` 设置位置。如果部署环境无法访问 Wikimedia，可以把七个原名 `.ogg` 文件集中放在一个目录，并通过 `MEDIA_AUDIO_DIR` 指定该目录。
 
 ## 声音恢复与动态背景
 
@@ -93,7 +101,7 @@ https://timer.broyustudio.com/
 
 海洋气旋是具有随机位置、大小、生命周期的可复现视觉模拟，南北半球采用相反的旋转方向，演化时间压缩为数分钟，不对应实时天气。横屏和竖屏分别提供静态画面，关闭动态时仍能保留完整地球。场景与环境声继续独立选择，火炉可搭配现有的“篝火轻响”。
 
-新增素材随应用同源托管。[素材来源说明](assets/scenes/new-scenes.md)记录了生成木屋的提示词和地球影像来源。
+[素材来源说明](assets/scenes/new-scenes.md)记录了生成木屋的提示词和地球影像来源。
 
 ## 语言
 

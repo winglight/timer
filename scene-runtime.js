@@ -57,11 +57,11 @@ async function createThreeRenderer({ canvas, width, height, pixelRatio }) {
 
 async function createScene(options) {
   if (options.id === 'hearth') {
-    const { createHearthScene } = await import('./scenes/hearth.js?v=20261202-scene-details-1');
+    const { createHearthScene } = await import('./scenes/hearth.js?v=20261220-media-1');
     return createHearthScene(options);
   }
   if (options.id === 'orbital') {
-    const { createOrbitalScene } = await import('./scenes/orbital.js?v=20261202-scene-details-1');
+    const { createOrbitalScene } = await import('./scenes/orbital.js?v=20261220-media-1');
     return createOrbitalScene(options);
   }
   if (options.id === 'ocean') {
@@ -77,7 +77,7 @@ async function createScene(options) {
     return createCloudScene(options);
   }
   if (options.id === 'forest' || options.id === 'blossom') {
-    const { createWoodlandScene } = await import('./scenes/woodland.js?v=20261115-3');
+    const { createWoodlandScene } = await import('./scenes/woodland.js?v=20261220-media-1');
     return createWoodlandScene(options);
   }
   if (options.id === 'waterfall') {

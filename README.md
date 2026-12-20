@@ -24,9 +24,9 @@ https://timer.broyustudio.com/
 
 ## Media credits
 
-Background photographs are served from Unsplash under the Unsplash License: Raffaele Landi (sunset lake), Anja de Necker (ocean at dusk), ki Zhang (mountain cloud sea), and Gadiel Lazcano (forest cabin).
+Background photographs come from Unsplash under the Unsplash License: Raffaele Landi (sunset lake), Anja de Necker (ocean at dusk), ki Zhang (mountain cloud sea), and Gadiel Lazcano (forest cabin).
 
-Ambient recordings are served from Wikimedia Commons: [Oceanwavescrushing.ogg](https://commons.wikimedia.org/wiki/File:Oceanwavescrushing.ogg) by Luftrum (CC BY 3.0), [Sound of light rainfall.ogg](https://commons.wikimedia.org/wiki/File:Sound_of_light_rainfall.ogg) by Mijesty (CC BY-SA 4.0), and [Birdsong morning 01.ogg](https://commons.wikimedia.org/wiki/File:Birdsong_morning_01.ogg) by Martin Thurnherr (CC BY-SA 4.0).
+Ambient recordings come from Wikimedia Commons: [Oceanwavescrushing.ogg](https://commons.wikimedia.org/wiki/File:Oceanwavescrushing.ogg) by Luftrum (CC BY 3.0), [Sound of light rainfall.ogg](https://commons.wikimedia.org/wiki/File:Sound_of_light_rainfall.ogg) by Mijesty (CC BY-SA 4.0), and [Birdsong morning 01.ogg](https://commons.wikimedia.org/wiki/File:Birdsong_morning_01.ogg) by Martin Thurnherr (CC BY-SA 4.0).
 
 ## Project structure
 
@@ -49,7 +49,7 @@ The app uses vanilla HTML, CSS, and JavaScript.
 - scenes/orbital.js — photographic station interior, live instruments, shaded globe, atmosphere, stars and simulated ocean cyclones
 - scenes/orbital-model.js — accelerated wall-clock rotation, changing solar illumination, reproducible ocean weather and responsive globe layout
 - vendor/ — locally served three.js 0.187.0 and its MIT license
-- assets/scenes/ — same-origin scene photographs and source credits
+- assets/scenes/ — scene images, textures and source credits
 - share.js — practice snapshot generation and sharing
 - styles.css — visual design, ambience, and responsive layout
 
@@ -58,6 +58,14 @@ The app uses vanilla HTML, CSS, and JavaScript.
 Run the existing test suite with:
 
     node --test tests/*.test.cjs
+
+## Production media CDN
+
+Attach a [custom domain](https://developers.cloudflare.com/r2/buckets/public-buckets/#custom-domains) directly to a public R2 bucket for the site's media. Configure [CORS](https://developers.cloudflare.com/r2/buckets/cors/#use-cors-with-a-custom-domain) to allow `GET` and `HEAD` from `https://timer.broyustudio.com` and any preview origins that use the CDN. Leave Cloudflare's cache enabled and set Browser Cache TTL to respect the origin headers if the zone overrides them.
+
+Set `MEDIA_CDN_ORIGIN` to the HTTPS CDN origin and `MEDIA_R2_BUCKET` to the bucket name. Run `npm run deploy` with Wrangler authenticated for the bucket and Worker. This publishes the scene media and the seven original recordings under content-versioned URLs with `Cache-Control: public, max-age=31536000, immutable`, verifies the CDN responses, and then deploys the site. Keep previous object versions for old site versions and open tabs. `npm run build` produces a local build using local scene images and the original Wikimedia audio URLs.
+
+Timer's production values are `MEDIA_CDN_ORIGIN=https://timer-media.broyustudio.com` and `MEDIA_R2_BUCKET=timer-media`. This deployment uses `../shared-platform` and its protected `.secrets/timer-production.json` to keep the BroYu account integration. Their locations can be specified with `TIMER_SHARED_PLATFORM_DIR` and `TIMER_HUB_SECRETS_FILE`. If Wikimedia is unreachable from the deployment environment, set `MEDIA_AUDIO_DIR` to a directory containing the seven original `.ogg` files under their original names.
 
 ## Ambient playback and motion
 
@@ -93,7 +101,7 @@ Tests cover scene routing, asynchronous load races, paused clocks, fallback and 
 
 The ocean cyclones are seeded visual simulations with changing positions, sizes and lifetimes, with opposite circulation in the two hemispheres. Their evolution is compressed into minutes for ambient viewing; they do not represent current weather. Landscape and portrait rendered stills preserve the whole globe when animation is disabled. Scene selection and ambient sound remain independent; the existing campfire recording can accompany the fireplace.
 
-New assets are hosted with the application. [Asset provenance](assets/scenes/new-scenes.md) includes the generated cabin's prompt and the Earth imagery sources.
+[Asset provenance](assets/scenes/new-scenes.md) includes the generated cabin's prompt and the Earth imagery sources.
 
 ## Language
 

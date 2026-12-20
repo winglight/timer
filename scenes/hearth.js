@@ -1,9 +1,10 @@
 import * as THREE from '../vendor/three.module.js';
+import { sceneMediaURL } from '../scene-media.js';
 import { computePhotoCover } from './weather.js';
 import { createHearthCatMotion, HEARTH_CAT_LAYOUTS } from './hearth-cat.js?v=20261202-scene-details-1';
 
-const HEARTH_PORTRAIT_URL = new URL('../assets/scenes/hearth-portrait-plate.jpg', import.meta.url).href;
-const HEARTH_CAT_URL = new URL('../assets/scenes/hearth-blue-cat.webp', import.meta.url).href;
+const HEARTH_PORTRAIT_URL = sceneMediaURL('hearth-portrait-plate.jpg');
+const HEARTH_CAT_URL = sceneMediaURL('hearth-blue-cat.webp');
 
 // Measured in the lively-fire photograph, from its top-left corner. Fuel and
 // surrounding room geometry retain their photographed source coordinates.

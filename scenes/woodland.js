@@ -1,4 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
+import { sceneMediaURL } from '../scene-media.js';
 
 // The woodland photographs stay fixed. Mist uses source-image coordinates so
 // the nearer trunks continue to occlude it when object-fit: cover crops a view.
@@ -299,7 +300,7 @@ export async function createWoodlandScene({ id, width, height, photoUrl, photoTe
     if (animalTexture) animal = animalTexture;
     else {
       try {
-        animal = await new THREE.TextureLoader().loadAsync(new URL('../assets/scenes/squirrel-atlas.png', import.meta.url).href);
+        animal = await new THREE.TextureLoader().loadAsync(sceneMediaURL('squirrel-atlas.png'));
         ownsAnimal = true;
       } catch (error) {
         // Wildlife is optional; a missing sprite must not disable the forest.

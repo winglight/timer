@@ -1,6 +1,8 @@
-import { cp, mkdir, rm } from 'node:fs/promises';
+import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { publishMedia } from './media.mjs';
 
-const output = new URL('../dist/', import.meta.url);
+const root = new URL('../', import.meta.url);
+const output = new URL('dist/', root);
 const siteEntries = [
   'index.html',
   'styles.css',
@@ -10,6 +12,7 @@ const siteEntries = [
   'corona.js',
   'engine.js',
   'r2-sync.js',
+  'scene-media.js',
   'scene-runtime.js',
   'share.js',
   'assets',
@@ -17,9 +20,13 @@ const siteEntries = [
   'vendor',
 ];
 
+const cdnFiles = process.argv.includes('--publish-media') ? await publishMedia(root) : null;
 await rm(output, { recursive: true, force: true });
 await mkdir(output);
-await Promise.all(siteEntries.map(entry =>
-  cp(new URL('../' + entry, import.meta.url), new URL(entry, output), { recursive: true })
-));
+await Promise.all(siteEntries.map(entry => {
+  const destination = new URL(entry, output);
+  if (cdnFiles && Object.hasOwn(cdnFiles, entry)) return writeFile(destination, cdnFiles[entry]);
+  if (cdnFiles && entry === 'assets') return;
+  return cp(new URL(entry, root), destination, { recursive: true });
+}));
 console.log('Built the static site in dist/');

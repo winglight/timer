@@ -1,4 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
+import { sceneMediaURL } from '../scene-media.js';
 import { earthRotationAt, sunlightDirectionAt, displayTimeAt, cycloneStatesAt, orbitalLayout, orbitalWindowPlanes, orbitalScreenMaps, orbitalReadoutRects, interiorForAspect, ORBITAL_INTERIORS, MAX_CYCLONES, EARTH_AXIS_TILT } from './orbital-model.js?v=20261202-scene-details-1';
 
 const VERTEX_SHADER = /* glsl */`
@@ -289,8 +290,6 @@ export const ORBITAL_FRAGMENT_SHADER = /* glsl */`
 
 `;
 
-const textureURL = filename => new URL('../assets/scenes/' + filename, import.meta.url).href;
-
 /** Injected textures remain caller-owned, enabling deterministic rendering QA. */
 export async function createOrbitalScene({
   width, height, earthTexture, cloudTexture, nightTexture,
@@ -299,7 +298,7 @@ export async function createOrbitalScene({
   const owned = new Set();
   const loader = new THREE.TextureLoader();
   async function acquire(borrowed, filename, colorSpace, repeat = true) {
-    const texture = borrowed || await loader.loadAsync(textureURL(filename));
+    const texture = borrowed || await loader.loadAsync(sceneMediaURL(filename));
     if (!borrowed) owned.add(texture);
     texture.colorSpace = colorSpace;
     texture.wrapS = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
