@@ -46,7 +46,7 @@
     inhale: legacySettings.inhale, exhale: legacySettings.exhale, hold: legacySettings.pause,
     minutes: Number.isFinite(legacySettings.sessionSeconds) ? Math.max(1, Math.round(legacySettings.sessionSeconds / 60)) : undefined,
     sessionSeconds: Number.isFinite(legacySettings.sessionSeconds) ? Math.round(legacySettings.sessionSeconds) : undefined,
-    showCountdown: false
+    showCountdown: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false
   };
   let dailyGoalMinutes = Number(storedSettings?.dailyGoalMinutes) || (Number(legacySettings.dailyGoalSeconds) / 60) || 10;
   dailyGoalMinutes = Math.max(1, Math.min(1440, Math.round(dailyGoalMinutes)));
@@ -608,7 +608,7 @@
     });
   });
   document.addEventListener('keydown', e => {
-    if (e.code === 'Space' && !e.repeat && !modal && !e.target.closest('input,textarea,button,select,[contenteditable="true"]')) { e.preventDefault(); toggle(); }
+    if (e.code === 'Space' && !e.repeat && !modal && !e.defaultPrevented && !e.target.closest('a[href],summary,input,textarea,button,select,[role="button"],[contenteditable="true"]')) { e.preventDefault(); toggle(); }
   });
   document.addEventListener('visibilitychange', () => schedule());
   window.addEventListener('pagehide', () => {
