@@ -166,7 +166,7 @@
  }).observe(document.body,{attributes:true,attributeFilter:['data-status']});
  function closePicker(menu) {
   if(!menu?.open)return;
-  const returnFocus=menu.contains(document.activeElement);
+  const returnFocus=document.activeElement && menu.contains(document.activeElement);
   menu.open=false;
   if(returnFocus)menu.querySelector('summary')?.focus({preventScroll:true});
  }
