@@ -164,7 +164,13 @@
    if(soundMenu)soundMenu.open=false;
   }
  }).observe(document.body,{attributes:true,attributeFilter:['data-status']});
- sceneButtons.forEach(button=>button.addEventListener('click',()=>{setScene(button.dataset.scene);if(sceneMenu)sceneMenu.open=false;}));
+ function closePicker(menu) {
+  if(!menu?.open)return;
+  const returnFocus=menu.contains(document.activeElement);
+  menu.open=false;
+  if(returnFocus)menu.querySelector('summary')?.focus({preventScroll:true});
+ }
+ sceneButtons.forEach(button=>button.addEventListener('click',()=>{setScene(button.dataset.scene);closePicker(sceneMenu);}));
  soundButtons.forEach(button=>button.addEventListener('click',()=>chooseSound(button.dataset.sound)));
  volume.addEventListener('input',()=>setVolume(volume.value));
  document.addEventListener('click',event=>{
@@ -172,7 +178,7 @@
   else if(event.target.closest('#scene-menu')&&soundMenu)soundMenu.open=false;
   else if(event.target.closest('#sound-menu')&&sceneMenu)sceneMenu.open=false;
  });
- document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(sceneMenu)sceneMenu.open=false;if(soundMenu)soundMenu.open=false;}});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'){closePicker(sceneMenu);closePicker(soundMenu);}});
  function retryFromGesture(event){
   if(event.isTrusted===false||!playbackDesired||selectedSound==='off')return;
   // Sound buttons handle their own click so Off, pause and track changes win.

@@ -375,3 +375,14 @@ body[data-status="running"] #rhythm-settings {
   max-height: min(70svh, 540px);
   overflow-y: auto;
 }
+
+.ambience-menu summary:focus-visible,
+.scene-choice:focus-visible, .sound-choice:focus-visible {
+  outline: 2px solid #428d83;
+  outline-offset: -3px;
+}
+.ambience-menu[open] :is(.scene-choice, .sound-choice) { scroll-margin-block: 6px; }
+#toast { overflow-wrap: anywhere; max-width: calc(100vw - 32px); }
+@media (pointer: coarse) {
+  .ambience-menu summary, .scene-choice, .sound-choice { min-height: 40px; }
+}
